@@ -8,4 +8,5 @@ export { formatPrice, formatCompact } from "./format";
 export { binanceFeed, type BinanceFeedOptions } from "./feeds/binance";
 export { okxFeed } from "./feeds/okx";
 export { staticFeed, demoBars } from "./feeds/static";
-export const VERSION = "0.1.0";
+export { liveStream, backoffMs, intervalSec, type LiveStreamOptions } from "./feeds/live";
+export const VERSION = "0.1.1";

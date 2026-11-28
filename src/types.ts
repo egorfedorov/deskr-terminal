@@ -15,6 +15,9 @@ export const INTERVAL_SEC: Record<Interval, number> = {
   "1m": 60, "3m": 180, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "2h": 7200, "4h": 14400, "6h": 21600, "12h": 43200, "1d": 86400, "1w": 604800,
 };
 
+/** Live-stream health reported by the built-in feeds: pushed in real time, reconnecting, REST polling, or no network. */
+export type FeedStatus = "live" | "reconnecting" | "polling" | "offline";
+
 export interface FeedRequest {
   symbol: string;
   interval: string;
@@ -32,7 +35,7 @@ export interface DataFeed {
   /** Bars sorted by time, oldest first. */
   load(req: FeedRequest, signal?: AbortSignal): Promise<Bar[]>;
   /** Push the forming bar (same `t` = replace, newer `t` = append). Return an unsubscribe function. */
-  subscribe?(req: Omit<FeedRequest, "limit" | "before">, onBar: (bar: Bar) => void, onError?: (e: unknown) => void): () => void;
+  subscribe?(req: Omit<FeedRequest, "limit" | "before">, onBar: (bar: Bar) => void, onError?: (e: unknown) => void, onStatus?: (s: FeedStatus) => void): () => void;
   /** Seconds per bar for an interval string (defaults to INTERVAL_SEC). */
   intervalSeconds?(interval: string): number;
 }

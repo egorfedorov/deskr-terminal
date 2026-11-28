@@ -8,7 +8,7 @@ import { formatCompact, formatDuration, formatNum, formatPrice, formatTick, form
 import { getIndicator, normSpec, toSeries, PALETTE, type IndicatorOutput, type IndicatorSpec } from "./indicators";
 import { heikinAshi, volumeProfile } from "./ta";
 import { resolveTheme } from "./theme";
-import { INTERVAL_SEC, DRAWING_POINTS, type Band, type Bar, type ChartType, type CrosshairInfo, type DataFeed, type Drawing, type DrawingKind, type Layer, type LayerApi, type Level, type Marker, type Point, type Scale, type Theme, type Tool } from "./types";
+import { INTERVAL_SEC, DRAWING_POINTS, type Band, type Bar, type ChartType, type CrosshairInfo, type DataFeed, type Drawing, type FeedStatus, type DrawingKind, type Layer, type LayerApi, type Level, type Marker, type Point, type Scale, type Theme, type Tool } from "./types";
 
 export interface TerminalOptions {
   /** Where bars come from. Omit and call `setData()` yourself for static charts. */
@@ -70,6 +70,8 @@ export interface TerminalEvents {
   load: { symbol: string; interval: string; bars: number };
   error: unknown;
   bar: Bar;
+  /** Live-stream health from the feed (built-in feeds: live / reconnecting / polling / offline). */
+  status: FeedStatus;
   change: { what: "symbol" | "interval" | "chartType" | "scale" | "indicators" | "tool" | "magnet" | "theme" | "volumeProfile" };
 }
 type Handler<K extends keyof TerminalEvents> = (e: TerminalEvents[K]) => void;
@@ -119,6 +121,8 @@ export class Terminal {
   private draws: Drawing[] = []; private sel: string | null = null; private draft: Drawing | null = null; private measure: Point[] | null = null;
   private act: Act | null = null; private ptrs = new Map<number, XY>();
   private handlers: { [K in keyof TerminalEvents]?: Set<Handler<K>> } = {};
+  /** Last live-stream status reported by the feed (null before the first report or for feeds without one). */
+  feedStatus: FeedStatus | null = null;
   private unsub: (() => void) | null = null; private ctl: AbortController | null = null; private loadingMore = false; private exhausted = false; private loadSeq = 0;
   private ro: ResizeObserver | null = null; private clock = 0; private dead = false;
   private textEditor: HTMLInputElement | null = null;
@@ -235,7 +239,7 @@ export class Terminal {
       if (seq !== this.loadSeq || this.dead) return;
       this.raw = []; this.setData(bars); this.fit();
       this.emit("load", { symbol: this.o.symbol, interval: this.interval, bars: bars.length });
-      if (feed.subscribe) this.unsub = feed.subscribe({ symbol: this.o.symbol, interval: this.interval }, (b) => { if (seq === this.loadSeq) this.update(b); }, (e) => this.emit("error", e));
+      if (feed.subscribe) this.unsub = feed.subscribe({ symbol: this.o.symbol, interval: this.interval }, (b) => { if (seq === this.loadSeq) this.update(b); }, (e) => this.emit("error", e), (st) => { if (seq === this.loadSeq) { this.feedStatus = st; this.emit("status", st); } });
     } catch (e) {
       if (seq !== this.loadSeq || (e as { name?: string })?.name === "AbortError") return;
       this.emptyEl.textContent = "Could not load data"; this.emptyEl.style.display = ""; this.emit("error", e);

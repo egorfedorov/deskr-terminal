@@ -75,6 +75,7 @@ Getters: `symbol`, `interval`, `chartType`, `scale`, `tool`, `magnet`, `bars`, `
 | `select` | the selected `Drawing` or `null` |
 | `load` | `{ symbol, interval, bars }` after a feed load |
 | `bar` | each live `Bar` |
+| `status` | live-stream health from the feed: `"live"`, `"reconnecting"`, `"polling"` or `"offline"` (also on `t.feedStatus`) |
 | `error` | feed or layer errors |
 | `change` | `{ what }` when symbol, interval, chart type, scale, indicators, tool, magnet, theme or volume profile change |
 
@@ -85,9 +86,11 @@ interface Bar { t: number; o: number; h: number; l: number; c: number; v: number
 
 interface DataFeed {
   load(req: { symbol: string; interval: string; limit: number; before?: number }, signal?: AbortSignal): Promise<Bar[]>;
-  subscribe?(req: { symbol: string; interval: string }, onBar: (b: Bar) => void, onError?: (e: unknown) => void): () => void;
+  subscribe?(req: { symbol: string; interval: string }, onBar: (b: Bar) => void, onError?: (e: unknown) => void, onStatus?: (s: FeedStatus) => void): () => void;
   intervalSeconds?(interval: string): number;
 }
+type FeedStatus = "live" | "reconnecting" | "polling" | "offline";
+
 
 interface Drawing { id: string; kind: DrawingKind; points: { t: number; p: number }[]; color?: string; width?: 1 | 2 | 3; dash?: 0 | 1 | 2; text?: string; locked?: boolean; hidden?: boolean }
 type DrawingKind = "trend" | "ray" | "extended" | "hline" | "hray" | "vline" | "rect" | "fib" | "arrow" | "text" | "range";
@@ -102,8 +105,12 @@ interface LayerApi { xOfTime(t): number; yOfPrice(p): number; priceOfY(y): numbe
 
 ## Feeds
 
-- `binanceFeed({ rest?, ws?, pollMs? })`: Binance spot klines (`BTCUSDT`), WebSocket live updates with polling fallback.
-- `okxFeed({ rest?, pollMs? })`: OKX candles (`BTC-USDT`, `BTC-USDT-SWAP`), polled.
+- `binanceFeed({ rest?, ws?, pollMs?, staleMs? })`: Binance spot klines (`BTCUSDT`), live over WebSocket.
+- `okxFeed({ rest?, ws?, pollMs?, staleMs? })`: OKX candles (`BTC-USDT`, `BTC-USDT-SWAP`), live over OKX's public candle WebSocket.
+- `liveStream(options)`: the reliable live layer both feeds use, for your own WebSocket feeds. It drops a socket that goes
+  quiet for `staleMs` (default 30 s) and reopens it with exponential backoff and jitter (1 s → 30 s), polls REST every
+  `pollMs` (default 5 s) while the socket is down, and on tab show, window focus, back online, back/forward restore or wake
+  from sleep reads REST once to backfill every bar missed meanwhile. Bars never go back in time. Reports `onStatus`.
 - `staticFeed(bars)`: bars you already have, with left paging.
 - `demoBars(n, { seed, start, intervalSec, price })`: deterministic random-walk bars for demos and tests.
 

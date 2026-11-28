@@ -1,12 +1,15 @@
 import type { Bar, DataFeed, FeedRequest } from "../types";
+import { intervalSec, liveStream } from "./live";
 
 export interface BinanceFeedOptions {
   /** REST base. Default: Binance's public market-data host (no key, CORS enabled). */
   rest?: string;
   /** WebSocket base. Default: Binance's public market-data stream. Set to `false` to poll instead. */
   ws?: string | false;
-  /** Poll interval (ms) when WebSockets are off or fail. Default 5000. */
+  /** Poll interval (ms) when WebSockets are off or down. Default 5000. */
   pollMs?: number;
+  /** No stream message for this long = dead socket, reconnect. Default 30000. */
+  staleMs?: number;
 }
 
 const IV = new Set(["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w"]);
@@ -31,18 +34,15 @@ export function binanceFeed(opts: BinanceFeedOptions = {}): DataFeed {
   };
   return {
     load: get,
-    subscribe(req, onBar, onError) {
-      let dead = false, sock: WebSocket | null = null, timer: ReturnType<typeof setInterval> | null = null;
-      const poll = () => { if (timer || dead) return; timer = setInterval(() => { get({ ...req, limit: 2 }).then((b) => { if (!dead) b.forEach(onBar); }).catch(onError); }, pollMs); };
-      if (ws && typeof WebSocket !== "undefined") {
-        try {
-          sock = new WebSocket(`${ws}/ws/${req.symbol.toLowerCase()}@kline_${req.interval}`);
-          sock.onmessage = (e) => { try { const k = JSON.parse(String(e.data)).k; if (k) onBar({ t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }); } catch (err) { onError?.(err); } };
-          sock.onerror = () => { poll(); };
-          sock.onclose = () => { if (!dead) poll(); };
-        } catch { poll(); }
-      } else poll();
-      return () => { dead = true; if (timer) clearInterval(timer); if (sock) { sock.onclose = null; sock.close(); } };
+    /** Kline stream with stale detection, backoff reconnect, REST backfill on wake / focus / online, and REST polling while down. */
+    subscribe(req, onBar, onError, onStatus) {
+      const sym = req.symbol.toLowerCase();
+      return liveStream({
+        req, intervalSec: intervalSec(req.interval), pollMs, staleMs: opts.staleMs ?? 30_000, onBar, onError, onStatus,
+        connect: ws ? () => new WebSocket(`${ws}/ws/${sym}@kline_${req.interval}`) : null,
+        parse: (d) => { const k = JSON.parse(String(d)).k; return k ? [{ t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v }] : []; },
+        load: (limit) => get({ ...req, limit }),
+      });
     },
   };
 }

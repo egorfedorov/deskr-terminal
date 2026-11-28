@@ -38,7 +38,7 @@ It is the chart engine behind [Deskr](https://deskr.trade), extracted as a stand
 | **Indicators (21)** | EMA, SMA, WMA, EMA ribbon, Bollinger Bands, Keltner, Donchian, VWAP, Supertrend, Ichimoku · RSI, MACD, Stochastic, Stoch RSI, ATR, DMI/ADX, OBV, MFI, CCI, Williams %R, volume pane · add your own with `registerIndicator` |
 | **Drawing tools** | Trend line, ray, extended line, horizontal line, horizontal ray, vertical line, rectangle, Fib retracement, price range, arrow, text, measure (or Shift + drag). Magnet snapping to OHLC. Move, edit anchors, delete |
 | **Overlays** | Visible-range volume profile with POC, price levels, bands, buy/sell markers, custom canvas layers (heatmaps, footprints, your signals) |
-| **Live data** | Feed `subscribe()` pushes the forming bar; a countdown shows time to bar close |
+| **Live data** | Feed `subscribe()` pushes the forming bar; built-in feeds reconnect by themselves, backfill missed bars after sleep or a network drop, and report a `status` event; a countdown shows time to bar close |
 | **UI** | Built-in toolbar (optional), OHLCV legend, dark and light themes, PNG snapshot |
 | **Builds** | ESM, CommonJS, UMD (script tag), TypeScript types, React wrapper |
 

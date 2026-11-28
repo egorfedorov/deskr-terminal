@@ -1,6 +1,6 @@
 {
   "name": "deskr-terminal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Free, open-source trading chart terminal: candles, 20+ indicators, drawing tools, volume profile. Canvas, zero dependencies, any framework.",
   "license": "MIT",
   "author": "Egor Fedorov (https://deskr.trade)",

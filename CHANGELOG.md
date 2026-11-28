@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1
+
+- Reliable live data: the Binance and OKX feeds now share `liveStream`, which detects a silent socket, reconnects with
+  exponential backoff and jitter, polls REST while the socket is down, and backfills every missed bar over REST when the
+  tab is shown again, the window gets focus, the network comes back or the device wakes from sleep. Before, a dropped
+  Binance socket fell back to polling for good and a sleeping tab could miss bars until a page reload.
+- `okxFeed` streams candles over OKX's public WebSocket instead of polling.
+- New `status` event and `terminal.feedStatus` (`live` / `reconnecting` / `polling` / `offline`); `subscribe` takes an
+  optional fourth `onStatus` callback (backwards compatible). `liveStream`, `backoffMs` and `intervalSec` are exported.
+
 ## 0.1.0
 
 First public release.
