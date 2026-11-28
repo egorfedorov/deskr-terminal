@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>deskr-terminal · vanilla example</title>
+  <style>html,body{margin:0;height:100%;background:#0b0c0d} #chart{height:100vh}</style>
+</head>
+<body>
+  <div id="chart"></div>
+  <script src="../dist/deskr-terminal.umd.js"></script>
+  <script>
+    const offline = new URLSearchParams(location.search).has("offline");
+    const t = DeskrTerminal.createTerminal("#chart", {
+      feed: offline ? undefined : DeskrTerminal.binanceFeed(),
+      bars: offline ? DeskrTerminal.demoBars(400) : undefined,
+      symbol: "BTCUSDT",
+      symbols: ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"],
+      interval: "1h",
+      indicators: ["ema", { id: "sma", params: { length: 50 } }, "bb", "rsi", "macd"],
+    });
+    t.on("error", (e) => console.warn(e));
+    window.t = t;
+  </script>
+</body>
+</html>

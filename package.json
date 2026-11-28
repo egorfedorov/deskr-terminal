@@ -1,0 +1,42 @@
+{
+  "name": "deskr-terminal",
+  "version": "0.1.0",
+  "description": "Free, open-source trading chart terminal: candles, 20+ indicators, drawing tools, volume profile. Canvas, zero dependencies, any framework.",
+  "license": "MIT",
+  "author": "Egor Fedorov (https://deskr.trade)",
+  "homepage": "https://terminal.deskr.trade",
+  "repository": { "type": "git", "url": "git+https://github.com/egorfedorov/deskr-terminal.git" },
+  "bugs": { "url": "https://github.com/egorfedorov/deskr-terminal/issues" },
+  "keywords": ["chart", "trading", "candlestick", "ohlc", "financial-charts", "crypto", "technical-analysis", "indicators", "canvas", "react", "tradingview-alternative"],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/deskr-terminal.umd.js",
+  "jsdelivr": "./dist/deskr-terminal.umd.js",
+  "exports": {
+    ".": { "types": "./dist/types/index.d.ts", "import": "./dist/index.js", "require": "./dist/index.cjs" },
+    "./react": { "types": "./dist/types/react.d.ts", "import": "./dist/react.js", "require": "./dist/react.cjs" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "sideEffects": ["./dist/index.js", "./dist/index.cjs", "./dist/react.js", "./dist/react.cjs", "./dist/deskr-terminal.umd.js", "./src/toolbar.ts"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "demo": "node scripts/build.mjs && node scripts/serve.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": { "react": ">=17" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": { "node": ">=18" },
+  "publishConfig": { "access": "public", "provenance": true }
+}
